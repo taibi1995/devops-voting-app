@@ -24,7 +24,7 @@ jobs:
           service_account: terraform-deployer@${{ secrets.PROJECT_ID }}.iam.gserviceaccount.com
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v4
 
       - name: Terraform Init
         run: terraform init
