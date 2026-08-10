@@ -1,110 +1,171 @@
-🚀 Déploiement Automatisé d'une Application 3-Tiers sur GCP (Projet DevOps)
+<div align="center">
 
-Ce projet est une démonstration complète d'un pipeline DevOps moderne et sécurisé. Il déploie une application de vote multi-conteneurs (Vote, Result, Worker, Redis, PostgreSQL) sur Google Cloud Platform (GCP) de manière entièrement automatisée.
+# 🗳️ Voting App — Déploiement DevOps Automatisé sur GCP
 
-L'objectif principal est de mettre en pratique les standards de l'industrie : Infrastructure as Code (IaC), gestion de configuration, automatisation CI/CD et sécurité Zero-Trust (OIDC).
+**Pipeline CI/CD complet, sécurisé et zero-trust pour une application 3-tiers conteneurisée**
 
-TerraformAnsibleGitHub ActionsGCPDocker
-🏗️ Architecture du Projet
+[![Terraform](https://img.shields.io/badge/Terraform-IaC-844FBA?logo=terraform&logoColor=white)](https://www.terraform.io/)
+[![Ansible](https://img.shields.io/badge/Ansible-Config%20Mgmt-EE0000?logo=ansible&logoColor=white)](https://www.ansible.com/)
+[![GitHub Actions](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](https://github.com/features/actions)
+[![GCP](https://img.shields.io/badge/Cloud-Google%20Cloud-4285F4?logo=googlecloud&logoColor=white)](https://cloud.google.com/)
+[![Docker](https://img.shields.io/badge/Containers-Docker-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 
-Le projet repose sur une architecture 3-tiers conteneurisée, déployée sur une infrastructure cloud provisionnée à la demande.
-1. L'Application (Docker Compose)
+</div>
 
-Une application de vote distribuée composée de 5 micro-services :
+---
 
-    Frontend Vote (Python/Flask) : Interface de vote sur le port 8080.
-    Frontend Result (Node.js) : Interface des résultats sur le port 8081.
-    Worker (.NET) : Consomme les votes dans Redis et les enregistre dans PostgreSQL.
-    Redis : File d'attente en mémoire pour les votes.
-    PostgreSQL : Base de données persistante.
+## 📖 À propos
 
-2. L'Infrastructure Cloud (GCP)
+Ce projet est une démonstration complète d'un pipeline **DevOps moderne et sécurisé**. Il déploie une application de vote multi-conteneurs (*Vote, Result, Worker, Redis, PostgreSQL*) sur **Google Cloud Platform** de manière **entièrement automatisée** — du `git push` jusqu'à la production, sans aucune intervention manuelle.
 
-    VPC : Réseau privé isolé avec pare-feu strict (ouverture des ports 22, 8080, 8081 uniquement).
-    Compute Engine : Machine virtuelle Debian 12 hébergeant les conteneurs Docker.
-    Cloud SQL : Instance PostgreSQL managée (provisionnée pour l'évolution future).
+L'objectif : mettre en pratique les standards de l'industrie — **Infrastructure as Code**, **gestion de configuration**, **CI/CD** et **sécurité Zero-Trust (OIDC)**.
 
-3. Le Pipeline CI/CD (GitHub Actions)
+---
 
-Un workflow unique qui s'exécute à chaque git push sur la branche main.
-⚙️ Le Flux de Déploiement (Comment ça marche ?)
+## 🏗️ Architecture
 
-La philosophie de ce projet est l'automatisation totale. Du commit de code jusqu'au serveur en production, aucune action manuelle n'est requise.
+```mermaid
+flowchart LR
+    A[git push main] --> B[GitHub Actions]
+    B -->|OIDC / WIF| C[GCP Auth]
+    C --> D[Terraform]
+    D -->|provisionne| E[VPC + Firewall]
+    D -->|provisionne| F[VM Compute Engine]
+    D -->|provisionne| G[Cloud SQL]
+    D --> H[Ansible Dynamic Inventory]
+    H -->|découvre via label role=web| F
+    H -->|SSH + configure| F
+    F --> I[Docker Compose]
+    I --> J[Vote :8080]
+    I --> K[Result :8081]
+    I --> L[Worker]
+    I --> M[(Redis)]
+    I --> N[(PostgreSQL)]
+```
 
-    Déclencheur : Un git push sur la branche main lance le workflow GitHub Actions.
-    Authentification Sécurisée (OIDC) : GitHub Actions s'authentifie à GCP via Workload Identity Federation. Aucune clé JSON statique n'est utilisée ; GitHub obtient un jeton d'accès temporaire (valide 1h).
-    Provisionnement (Terraform) : 
-        Terraform lit l'état de l'infrastructure stocké dans un bucket GCS (Remote State).
-        Il crée ou met à jour le VPC, les pare-feu, la VM et la base de données.
-        Il injecte la clé publique SSH dans la VM et lui attribue le label role=web.
-    Découverte (Inventaire Dynamique) : Ansible interroge l'API GCP pour trouver automatiquement l'IP de la VM portant le label role=web.
-    Configuration & Déploiement (Ansible) : 
-        Ansible se connecte en SSH à la VM.
-        Il installe Docker et les dépendances système.
-        Il synchronise le code source de l'application vers la VM.
-        Il lance la construction et le démarrage des conteneurs via docker compose.
+### Les 3 couches
 
-🔒 Sécurité et Bonnes Pratiques
+| Couche | Détail |
+|---|---|
+| **🐳 Application** | 5 micro-services : Vote (Python/Flask, :8080), Result (Node.js, :8081), Worker (.NET), Redis (file d'attente), PostgreSQL (persistance) |
+| **☁️ Infrastructure GCP** | VPC isolé + firewall strict (22/8080/8081 uniquement), VM Compute Engine (Debian 12), Cloud SQL managé |
+| **⚙️ Pipeline CI/CD** | Workflow GitHub Actions déclenché à chaque push sur `main` |
 
-Ce projet intègre les bonnes pratiques attendues d'un ingénieur DevOps :
+---
 
-    Workload Identity Federation (OIDC) : Suppression totale des secrets à longue durée de vie. GitHub prouve son identité à GCP via OIDC.
-    Moindre Privilège (IAM) : Un Service Account GCP dédié (terraform-deployer) est utilisé avec des rôles strictement limités (Compute Admin, SQL Admin, etc.).
-    Inventaire Dynamique : Aucune adresse IP n'est codée en dur. Les serveurs sont découverts dynamiquement via les labels GCP.
-    Remote State Sécurisé : L'état Terraform n'est pas en local. Il est stocké dans un bucket Google Cloud Storage avec gestion du verrouillage (locking) pour prévenir les corruptions lors de déploiements parallèles.
-    Séparation des préoccupations : Terraform gère l'infrastructure immuable (le "hardware"), Ansible gère la configuration mutable (le "software").
+## 🔄 Flux de déploiement
 
-🛠️ Stack Technique
-Outil	Rôle dans le projet
-Terraform	Provisionne le réseau, la VM et la base de données sur GCP.
-Ansible	Configure la VM (installe Docker) et déploie l'application.
-GitHub Actions	Orchestre le pipeline CI/CD de bout en bout.
-Docker	Conteneurise les différents composants de l'application.
-GCP	Fournisseur Cloud (Compute Engine, VPC, Cloud SQL, IAM).
-📂 Structure du Dépôt
+1. **Déclencheur** — `git push` sur `main` lance le workflow GitHub Actions.
+2. **Auth sécurisée (OIDC)** — GitHub s'authentifie via *Workload Identity Federation*. Aucune clé JSON statique : jeton temporaire valide 1h.
+3. **Provisionnement (Terraform)** — lit le state distant (GCS), crée/met à jour VPC, firewall, VM et base de données ; injecte la clé SSH publique et le label `role=web`.
+4. **Découverte (inventaire dynamique)** — Ansible interroge l'API GCP pour localiser automatiquement la VM taguée `role=web`.
+5. **Configuration & déploiement (Ansible)** — connexion SSH, installation de Docker, synchronisation du code, `docker compose up`.
 
-.├── .github/│   └── workflows/│       └── deploy.yml          # Pipeline CI/CD (GitHub Actions)├── ansible/│   ├── inventory/│   │   └── gcp_compute.yml     # Plugin d'inventaire dynamique GCP│   └── playbooks/│       └── deploy.yml          # Playbook d'installation de Docker et déploiement├── terraform/│   ├── environments/│   │   └── dev/│   │       ├── main.tf         # Point d'entrée appelant les modules│   │       └── variables.tf    # Variables de l'environnement│   └── modules/│       ├── compute/            # Module de création de la VM│       ├── network/            # Module de création du VPC et Firewalls│       └── sql/                # Module de création de la base de données└── (Code Applicatif)           # Docker-compose.yml et sources des micro-services
+---
 
-🚀 Comment reproduire ce projet ?
+## 🔒 Sécurité & bonnes pratiques
 
-Si vous souhaitez cloner et tester ce projet, voici les prérequis :
+- **Workload Identity Federation (OIDC)** — zéro secret à longue durée de vie.
+- **Moindre privilège (IAM)** — Service Account dédié `terraform-deployer`, rôles strictement scopés.
+- **Inventaire dynamique** — aucune IP codée en dur, découverte via labels GCP.
+- **Remote state sécurisé** — Terraform state dans un bucket GCS avec locking (anti-corruption sur déploiements parallèles).
+- **Séparation des responsabilités** — Terraform = infrastructure immuable, Ansible = configuration mutable.
 
-    Cloner le dépôt
-    bash
-     
-      
-     
-     
-    git clone https://github.com/taibi1995/devops-voting-app.git
-    cd devops-voting-app
-     
-     
+---
 
-    Pré-requis infrastructure
-         Un compte GCP avec un projet activé (Billing activé).
-         Les APIs GCP suivantes activées : Compute Engine, Cloud SQL, Storage, IAM, Secret Manager.
-         Un bucket GCS créé pour stocker le Terraform State.
-         Une configuration Workload Identity Federation (OIDC) entre votre dépôt GitHub et GCP.
+## 🛠️ Stack technique
 
-    Configuration des Secrets GitHub
-    Dans les paramètres du dépôt GitHub, ajouter les secrets suivants :
-         PROJECT_ID : L'ID de votre projet GCP.
-         WIF_PROVIDER : L'identifiant complet du fournisseur Workload Identity Pool.
-         GCP_SSH_PUB_KEY : La clé publique SSH pour l'utilisateur ansible.
-         GCP_SSH_KEY : La clé privée SSH correspondante pour le runner GitHub Actions.
+| Outil | Rôle |
+|---|---|
+| **Terraform** | Provisionne réseau, VM et base de données sur GCP |
+| **Ansible** | Configure la VM (Docker) et déploie l'application |
+| **GitHub Actions** | Orchestre le pipeline CI/CD de bout en bout |
+| **Docker** | Conteneurise les composants de l'application |
+| **GCP** | Compute Engine, VPC, Cloud SQL, IAM |
 
-    Exécution
-    Poussez une modification sur la branche main. Le pipeline se déclenchera automatiquement. Une fois terminé, l'application sera disponible sur l'IP publique de la VM GCP (port 8080 pour voter, 8081 pour les résultats).
+---
 
-🧠 Compétences acquises / Démontrées
+## 📂 Structure du dépôt
 
-     Conception et écriture de modules Terraform modulaires et réutilisables.
-     Gestion de configuration avec Ansible (Playbooks, rôles, gestion d'inventaire dynamique).
-     Création de pipelines CI/CD complexes et séquencés avec GitHub Actions.
-     Implémentation de stratégies de sécurité Cloud avancées (OIDC, IAM, Moindre privilège).
-     Débogage d'intégrations multi-outils (Terraform <-> GCP <-> Ansible <-> GitHub).
-     Compréhension de la conteneurisation avec Docker Compose.
+```
+.
+├── .github/
+│   └── workflows/
+│       └── deploy.yml          # Pipeline CI/CD (GitHub Actions)
+├── ansible/
+│   ├── inventory/
+│   │   └── gcp_compute.yml     # Plugin d'inventaire dynamique GCP
+│   └── playbooks/
+│       └── deploy.yml          # Playbook d'installation Docker + déploiement
+├── terraform/
+│   ├── environments/
+│   │   └── dev/
+│   │       ├── main.tf         # Point d'entrée appelant les modules
+│   │       └── variables.tf    # Variables de l'environnement
+│   └── modules/
+│       ├── compute/            # Module de création de la VM
+│       ├── network/            # Module VPC + Firewalls
+│       └── sql/                # Module base de données
+└── (Code applicatif)           # docker-compose.yml + sources des micro-services
+```
 
-👤 Auteur
+---
 
-Taibi
+## 🚀 Reproduire ce projet
+
+### 1. Cloner le dépôt
+
+```bash
+git clone https://github.com/taibi1995/devops-voting-app.git
+cd devops-voting-app
+```
+
+### 2. Prérequis infrastructure
+
+- Un compte GCP avec projet actif (billing activé)
+- APIs activées : `Compute Engine`, `Cloud SQL`, `Storage`, `IAM`, `Secret Manager`
+- Un bucket GCS pour le Terraform remote state
+- Une configuration Workload Identity Federation (OIDC) entre le dépôt GitHub et GCP
+
+### 3. Secrets GitHub
+
+Dans **Settings → Secrets and variables → Actions**, ajouter :
+
+| Secret | Description |
+|---|---|
+| `PROJECT_ID` | ID du projet GCP |
+| `WIF_PROVIDER` | Identifiant complet du Workload Identity Pool Provider |
+| `GCP_SSH_PUB_KEY` | Clé publique SSH pour l'utilisateur `ansible` |
+| `GCP_SSH_KEY` | Clé privée SSH correspondante pour le runner GitHub Actions |
+
+### 4. Déployer
+
+```bash
+git push origin main
+```
+
+Le pipeline se déclenche automatiquement. Une fois terminé, l'application est disponible sur l'IP publique de la VM :
+
+- 🗳️ **Vote** → `http://<IP_VM>:8080`
+- 📊 **Résultats** → `http://<IP_VM>:8081`
+
+---
+
+## 🧠 Compétences démontrées
+
+- ✅ Conception de modules Terraform modulaires et réutilisables
+- ✅ Gestion de configuration Ansible (playbooks, rôles, inventaire dynamique)
+- ✅ Pipelines CI/CD complexes et séquencés (GitHub Actions)
+- ✅ Sécurité cloud avancée (OIDC, IAM, moindre privilège)
+- ✅ Débogage d'intégrations multi-outils (Terraform ↔ GCP ↔ Ansible ↔ GitHub)
+- ✅ Conteneurisation avec Docker Compose
+
+---
+
+<div align="center">
+
+### 👤 Auteur
+
+**Taibi** — [Portfolio](https://taibi1995.github.io) · [GitHub](https://github.com/taibi1995)
+
+</div>
