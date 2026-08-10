@@ -1,0 +1,17 @@
+---
+plugin: google.cloud.gcp_compute
+projects:
+  - devops-voting-1786032051
+zones:
+  - europe-west1-b
+filters: []
+auth_kind: application
+
+# On crée un groupe nommé "role_web" qui contient les VMs où le label "role" est "web"
+groups:
+  role_web: labels.role == 'web'
+
+# On définit l'utilisateur et le chemin absolu de la clé SSH
+compose:
+  ansible_user: "'ansible'"
+  ansible_ssh_private_key_file: "'/home/younes/.ssh/gcp_ansible'"
