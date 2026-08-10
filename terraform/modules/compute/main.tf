@@ -4,7 +4,6 @@ resource "google_compute_instance" "web" {
   zone         = var.zone
   tags         = ["web"]
 
-  # C'est ici qu'on ajoute le label pour Ansible !
   labels = {
     role = "web"
   }
@@ -21,6 +20,7 @@ resource "google_compute_instance" "web" {
   }
 
   metadata = {
-    ssh-keys = "ansible:${file(var.ssh_public_key)}"
+    # On utilise directement la variable, plus de fonction file()
+    ssh-keys = "ansible:${var.ssh_public_key}"
   }
 }

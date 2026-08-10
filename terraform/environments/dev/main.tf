@@ -30,5 +30,5 @@ module "compute" {
   name             = "devops-vote"
   zone             = "europe-west1-b"
   subnetwork       = module.network.subnet_id
-  ssh_public_key   = "~/.ssh/gcp_ansible.pub"
+  ssh_public_key   = var.ssh_public_key
 }

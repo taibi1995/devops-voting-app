@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-  workflow_dispatch: # Permet de lancer le pipeline à la main
+  workflow_dispatch:
 
 permissions:
   id-token: write
@@ -31,7 +31,7 @@ jobs:
         working-directory: terraform/environments/dev
 
       - name: Terraform Apply
-        run: terraform apply -auto-approve -var="project_id=${{ secrets.PROJECT_ID }}"
+        run: terraform apply -auto-approve -var="project_id=${{ secrets.PROJECT_ID }}" -var="ssh_public_key=${{ secrets.GCP_SSH_PUB_KEY }}"
         working-directory: terraform/environments/dev
 
       - name: Setup SSH Key for Ansible
