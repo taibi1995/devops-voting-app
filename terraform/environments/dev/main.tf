@@ -1,3 +1,10 @@
+terraform {
+  backend "gcs" {
+    bucket = "devops-voting-1786032051-tfstate"
+    prefix = "terraform/state"
+  }
+}
+
 provider "google" {
   project = var.project_id
   region  = "europe-west1"
