@@ -1,0 +1,53 @@
+name: Deploy Infra & App
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: # Permet de lancer le pipeline à la main
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: terraform-deployer@${{ secrets.PROJECT_ID }}.iam.gserviceaccount.com
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform Init
+        run: terraform init
+        working-directory: terraform/environments/dev
+
+      - name: Terraform Apply
+        run: terraform apply -auto-approve -var="project_id=${{ secrets.PROJECT_ID }}"
+        working-directory: terraform/environments/dev
+
+      - name: Setup SSH Key for Ansible
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.GCP_SSH_KEY }}" > ~/.ssh/gcp_ansible
+          chmod 600 ~/.ssh/gcp_ansible
+
+      - name: Install Ansible and dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y ansible python3-docker
+          ansible-galaxy collection install google.cloud
+          pip3 install requests google-auth --break-system-packages
+
+      - name: Run Ansible Playbook
+        env:
+          PROJECT_ID: ${{ secrets.PROJECT_ID }}
+        run: ansible-playbook -i ansible/inventory/gcp_compute.yml ansible/playbooks/deploy.yml --flush-cache
